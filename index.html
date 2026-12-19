@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
+<title>Route Ink · GPX to image</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ef;color:#163931;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1080px;padding:32px 24px;margin:auto}
+header,.row,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:22px}
+h1{font:normal 40px/1 Georgia,serif;letter-spacing:-2px;margin:0}
+p{margin:6px 0 0}
+small,footer,p,.bar{color:#516660;font-size:13px}
+.badge{font-size:13px;display:flex;align-items:center;gap:6px}
+.badge:before{content:"";height:8px;width:8px;border-radius:50%;background:#369573}
+article{display:grid;grid-template-columns:1fr 330px;background:white;border:1px solid #d6ddd6;border-radius:19px;overflow:hidden}
+section{display:flex;flex-direction:column;min-width:0;border-right:1px solid #dae2da}
+.bar{padding:14px 18px;flex-wrap:wrap;min-height:60px}
+#name{overflow-wrap:anywhere;font-size:14px;color:#193a32}
+#stage{position:relative;flex:1;min-height:365px;background:repeating-conic-gradient(#edf0ed 0 25%,#f9faf9 0 50%) 0 0/24px 24px}
+#stage.dark{background:repeating-conic-gradient(#243733 0 25%,#283c38 0 50%) 0 0/24px 24px}
+#stage svg{position:absolute;width:90%;height:90%;inset:5%}
+aside{padding:24px;min-width:0}
+button,input,select{font:inherit;color:inherit;accent-color:#155948;cursor:pointer}
+button,select{border-radius:9px;background:white;border:1px solid #cbd6ce;padding:10px 12px;font-weight:600;font-size:14px}
+button:hover{border-color:#257961;background:#f3f8f5}
+button:disabled{opacity:.5;cursor:wait}
+#open{display:block;padding:18px 8px;border:1.5px dashed #7a9c8e;background:#f1f7f1;width:100%;font-size:16px}
+#open:hover,body.over #open{background:#ddf1e3}
+#open small{display:block;font-weight:400;margin-top:4px}
+label,.label{font-weight:600;font-size:14px}
+.group{margin-top:20px}
+#pick,select{width:100%;margin-top:7px;font-weight:400}
+#pick{margin-top:12px}
+[hidden]{display:none!important}
+#swatches{display:flex;align-items:center;gap:10px;margin:12px 2px 4px}
+#swatches button{width:28px;height:28px;border-radius:50%;padding:0;border:1px solid #0002}
+#swatches button[aria-pressed=true]{outline:2px solid #315847;outline-offset:2px}
+input[type=color]{width:35px;height:31px;background:white;border:1px solid #bfc8bf;padding:2px;border-radius:5px;margin-left:auto}
+input[type=range]{width:100%;margin:12px 0 0}
+output{font:13px monospace}
+#mode{font-size:12px;padding:6px 9px}
+#save,#batch{width:100%;padding:13px;margin-top:16px}
+#save{color:white;background:#145844;border:0}
+#save:hover{background:#0b4132}
+#batch{margin-top:8px}
+footer{align-items:start;margin-top:16px;gap:18px}
+#notice{color:#9d390e;white-space:pre-line;overflow-wrap:anywhere;margin-top:12px;font-size:13px}
+#notice:empty{display:none}
+@media(max-width:780px){main{padding:16px 12px}article{grid-template-columns:1fr}section{border-right:none;border-bottom:1px solid #dae2da}#stage{min-height:clamp(190px,33vh,350px)}aside{padding:16px}.bar{min-height:42px;padding:9px 12px}.group{margin-top:14px}footer{flex-direction:column;gap:6px}h1{font-size:34px}header{padding-bottom:14px}.badge{font-size:12px;white-space:nowrap}}
+</style>
+<main>
+<header><div><h1>Route Ink</h1><p>Turn GPX routes into transparent artwork.</p></div><div class="badge">Runs offline</div></header>
+<article>
+<section>
+<div class="bar"><strong id="name">Example route</strong><button id="mode" aria-pressed="false">Dark preview</button></div>
+<div id="stage" role="img" aria-label="Route line on a transparency grid"></div>
+<div class="bar"><span id="dimensions"></span><span>Grid is for preview only</span></div>
+</section>
+<aside>
+<input type="file" accept=".gpx,.xml" multiple id="files" hidden>
+<button id="open">Choose GPX files<small>or drop one or more files here</small></button>
+<select id="pick" aria-label="Selected route" hidden></select>
+<div role="alert" id="notice"></div>
+<div class="group"><div class="row"><label for="ink">Line colour</label><output id="hex"></output></div>
+<div id="swatches"><input id="ink" type="color" value="#135749" title="Choose a custom colour"></div></div>
+<div class="group"><div class="row"><label for="weight">Line thickness</label><output id="percent"></output></div>
+<input id="weight" type="range" min="1" max="35" value="8" step="1"></div>
+<div class="group"><label for="format">File type</label><select id="format"><option value="png">PNG · transparent image</option><option value="svg">SVG · scalable vector</option></select></div>
+<div class="group" id="sizeGroup"><label for="size">Longest edge</label><select id="size"><option value="1200">1,200 px</option><option value="2400">2,400 px</option><option value="4000" selected>4,000 px</option><option value="6000">6,000 px</option></select></div>
+<button id="save">Save example PNG</button>
+<button id="batch" hidden>Save all as ZIP</button>
+</aside>
+</article>
+<footer><span>Your files stay on this device. Each GPX becomes one image.</span><span>Use SVG for resizing or PNG for a photo editor.</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const example=[[13,68],[16,63],[15,60],[19,55],[17,51],[22,47],[26,47],[25,45],[29,39],[28,36],[33,32],[35,28],[34,24],[40,17],[43,16],[44,12],[50,8],[55,11],[55,13],[61,15],[62,19],[66,21],[68,25],[73,25],[78,21],[84,23],[83,28],[88,31],[91,37],[89,42],[93,44],[95,50],[91,50],[88,48],[85,52],[82,52],[80,56],[73,55],[72,60],[68,64],[66,68],[62,67],[60,70],[56,71],[53,76],[46,79],[42,77],[40,81],[34,84],[29,81],[29,78],[24,77],[22,73],[18,74],[13,68]];
+let routes=[shape([example],'Example route')],demo=true,errors='',busy=false;
+function shape(lines,name){
+ let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+ for(const line of lines)for(const [x,y] of line){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ const k=1000/Math.max(r-l,b-t);
+ if(!Number.isFinite(k)||k<=0)throw Error('No line with distinct points found.');
+ const path=lines.map(line=>line.map(([x,y],i)=>(i?'L':'M')+Number(((x-l)*k).toFixed(3))+' '+Number(((y-t)*k).toFixed(3))).join('')).join('');
+ return {name,path,w:(r-l)*k,h:(b-t)*k};
+}
+function readGPX(xml,name){
+ if(/<!DOCTYPE/i.test(xml))throw Error('Please use a GPX without a document type declaration.');
+ const doc=new DOMParser().parseFromString(xml,'application/xml');
+ if(doc.documentElement.localName!=='gpx'||doc.getElementsByTagNameNS('*','parsererror').length)throw Error('Invalid GPX file.');
+ const find=(tag)=>Array.from(doc.getElementsByTagNameNS('*',tag));
+ function segments(groups,tag){
+  const out=[];
+  for(const group of groups){
+   let line=[];
+   const finish=()=>{if(line.length>1&&line.some(p=>p[0]!==line[0][0]||p[1]!==line[0][1]))out.push(line);line=[]};
+   for(const pt of group.children){
+    if(pt.localName!==tag)continue;
+    const x=pt.getAttribute('lon')?.trim(),y=pt.getAttribute('lat')?.trim();
+    if(!x||!y||!(Math.abs(+y)<=90&&Math.abs(+x)<=180)){finish();continue}
+    line.push([+x,+y]);
+   }
+   finish();
+  }
+  return out;
+ }
+ let lines=segments(find('trkseg'),'trkpt');
+ if(!lines.length)lines=segments(find('rte'),'rtept');
+ if(!lines.length)throw Error('Needs at least two distinct track or route points in a segment.');
+ let low=90,high=-90,origin=lines[0][0][0];
+ for(const line of lines){
+  let prev=origin;
+  for(const p of line){
+   p[0]+=360*Math.round((prev-p[0])/360);prev=p[0];
+   low=Math.min(low,p[1]);high=Math.max(high,p[1]);
+  }
+ }
+ const aspect=Math.cos((low+high)*Math.PI/360);
+ for(const line of lines)for(const p of line){p[0]=(p[0]-origin)*aspect;p[1]=high-p[1]}
+ return shape(lines,name);
+}
+function current(){return routes[Number($('pick').value)||0]}
+function renderSpec(route){
+ const weight=+$('weight').value,margin=24+weight/2,span=1000+2*margin;
+ const longest=$('format').value==='svg'?2000:+$('size').value;
+ const width=Math.ceil((route.w+margin*2)/span*longest),height=Math.ceil((route.h+margin*2)/span*longest);
+ const scale=longest/span,x=(width/scale-route.w)/2,y=(height/scale-route.h)/2;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width/scale+' '+height/scale+'"><path transform="translate('+x+' '+y+')" fill="none" stroke="'+$('ink').value+'" stroke-width="'+weight+'" stroke-linecap="round" stroke-linejoin="round" d="'+route.path+'"/></svg>';
+ return {width,height,svg,scale,x,y,weight};
+}
+function update(){
+ const r=current(),s=renderSpec(r),type=$('format').value;
+ $('name').textContent=r.name;
+ $('stage').innerHTML=s.svg;
+ $('dimensions').textContent=type==='png'?s.width+' × '+s.height+' px':'Scalable vector';
+ $('hex').textContent=$('ink').value.toUpperCase();
+ $('percent').textContent=(+$('weight').value/10).toFixed(1)+'%';
+ $('sizeGroup').hidden=type==='svg';
+ $('save').textContent='Save '+(demo?'example ':'')+type.toUpperCase();
+ $('batch').hidden=$('pick').hidden=routes.length<2;
+ $('batch').textContent='Save all '+routes.length+' as ZIP';
+ for(const btn of $('swatches').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.col===$('ink').value));
+}
+for(const [col,label] of [['#135749','Forest'],['#111111','Black'],['#ffffff','White'],['#1e4274','Navy'],['#c94a2e','Terracotta'],['#c49639','Ochre']]){
+ const btn=document.createElement('button');btn.title=label;btn.setAttribute('aria-label',label);btn.dataset.col=btn.style.backgroundColor=col;
+ btn.onclick=()=>{$('ink').value=col;autoContrast();update()};$('ink').before(btn);
+}
+function contrast(dark){
+ $('stage').classList.toggle('dark',dark);$('mode').textContent=dark?'Light preview':'Dark preview';$('mode').setAttribute('aria-pressed',String(dark));
+}
+function autoContrast(){
+ const [r,g,b]=$('ink').value.slice(1).match(/../g).map(c=>parseInt(c,16));contrast(.299*r+.587*g+.114*b>165);
+}
+$('mode').onclick=()=>contrast(!$('stage').classList.contains('dark'));
+$('ink').oninput=()=>{autoContrast();update()};
+for(const id of ['pick','weight','size','format'])$(id).oninput=update;
+function lock(value){busy=value;for(const el of document.querySelectorAll('aside button,aside select,aside input'))el.disabled=value}
+async function loadFiles(files){
+ if(busy||!files.length)return;
+ lock(true);const good=[],bad=[];$('notice').textContent='Reading files…';
+ try{
+  for(const file of files){
+   try{good.push(readGPX(await file.text(),file.name))}
+   catch(e){bad.push(file.name+' — '+e.message)}
+  }
+  if(good.length){
+   routes=good;demo=false;$('pick').replaceChildren(...routes.map((r,i)=>new Option(r.name,String(i))));update();
+  }
+  errors=bad.join('\n');$('notice').textContent=errors;
+ }finally{lock(false)}
+}
+$('open').onclick=()=>$('files').click();
+$('files').onchange=async()=>{await loadFiles(Array.from($('files').files));$('files').value=''};
+window.ondragover=e=>{e.preventDefault();document.body.classList.add('over')};
+window.ondragleave=()=>document.body.classList.remove('over');
+window.ondrop=e=>{e.preventDefault();document.body.classList.remove('over');loadFiles(Array.from(e.dataTransfer.files))};
+async function picture(r){
+ const s=renderSpec(r);
+ if($('format').value==='svg')return new Blob([s.svg],{type:'image/svg+xml'});
+ const canvas=document.createElement('canvas');canvas.width=s.width;canvas.height=s.height;
+ try{
+  const c=canvas.getContext('2d');c.scale(s.scale,s.scale);c.translate(s.x,s.y);
+  c.strokeStyle=$('ink').value;c.lineWidth=s.weight;c.lineJoin=c.lineCap='round';c.stroke(new Path2D(r.path));
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('Try a smaller size or SVG.');
+  return blob;
+ }finally{canvas.width=canvas.height=1}
+}
+const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n});
+function crc(bytes){let c=-1;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^-1)>>>0}
+function u16(n){return [n&255,(n>>>8)&255]}
+function u32(n){return [...u16(n),...u16(n>>>16)]}
+function filename(r){return (r.name.replace(/\.(gpx|xml)$/i,'').replace(/[\\/:*?"<>|]/g,'_').slice(0,140)||'route')+'.'+$('format').value}
+async function archive(){
+ const parts=[],index=[];let offset=0,dirLength=0;
+ for(const [i,r] of routes.entries()){
+  $('batch').textContent='Preparing '+(i+1)+' of '+routes.length+'…';
+  const file=await picture(r),name=new TextEncoder().encode(String(i+1).padStart(2,'0')+'-'+filename(r));
+  const common=[...u16(20),...u16(2048),0,0,0,0,33,0,...u32(crc(new Uint8Array(await file.arrayBuffer()))),...u32(file.size),...u32(file.size),...u16(name.length),0,0];
+  const header=new Uint8Array([80,75,3,4,...common,...name]);
+  const entry=new Uint8Array([80,75,1,2,20,0,...common,...new Array(10).fill(0),...u32(offset),...name]);
+  parts.push(header,file);index.push(entry);offset+=header.length+file.size;dirLength+=entry.length;
+  if(offset+dirLength>0xffffffff||index.length>65535)throw Error('Please export fewer files at once.');
+ }
+ const end=new Uint8Array([80,75,5,6,0,0,0,0,...u16(index.length),...u16(index.length),...u32(dirLength),...u32(offset),0,0]);
+ return new Blob([...parts,...index,end],{type:'application/zip'});
+}
+async function save(all){
+ if(busy)return;lock(true);$('notice').textContent=errors;
+ try{
+  const blob=await (all?archive():picture(current()));
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=all?'routes.zip':filename(current());
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ }catch(e){$('notice').textContent='Could not export. Try a smaller image size or SVG. '+e.message}
+ finally{lock(false);update()}
+}
+$('save').onclick=()=>save(false);$('batch').onclick=()=>save(true);update();
+</script>
+</html>

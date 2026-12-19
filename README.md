@@ -14,7 +14,7 @@ Turn GPX routes into transparent artwork. Drop one or more GPX files, pick a lin
 
 Open `index.html` in any modern browser, or use the hosted version at:
 
-https://timrooke1991.github.io/route-ink/
+https://route-ink.netlify.app/
 
 Then choose or drag in your `.gpx` files.
 
@@ -22,8 +22,8 @@ Then choose or drag in your `.gpx` files.
 
 Because it is one static file, it can be hosted anywhere:
 
-- **GitHub Pages** (what this repo uses): Settings → Pages → deploy from `main` / root.
-- Netlify, Cloudflare Pages or Vercel: drag the folder in, no config needed.
+- **Netlify** (what this deployment uses): `netlify deploy --prod --dir=.`
+- Cloudflare Pages, Vercel or GitHub Pages: point them at the repo root, no build step needed.
 - Or just share the `index.html` file itself; it runs offline by double-clicking.
 
 ## License

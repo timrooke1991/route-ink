@@ -1,0 +1,12 @@
+{
+  "name": "route-ink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn GPX routes into transparent artwork",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

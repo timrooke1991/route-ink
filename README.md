@@ -18,6 +18,15 @@ https://route-ink.netlify.app/
 
 Then choose or drag in your `.gpx` files.
 
+## Development
+
+The app is still a single file (`index.html`); tests load it in jsdom so they exercise exactly what ships.
+
+```sh
+npm install
+npm test
+```
+
 ## Hosting
 
 Because it is one static file, it can be hosted anywhere:
